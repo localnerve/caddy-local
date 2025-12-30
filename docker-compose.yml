@@ -1,0 +1,41 @@
+services:
+  caddy:
+    build:
+      context: .
+      dockerfile_inline: |
+        FROM caddy:alpine-builder AS builder
+        RUN xcaddy build --with github.com/caddy-dns/duckdns
+        FROM caddy:latest
+        COPY --from=builder /usr/bin/caddy /usr/bin/caddy
+      tags:
+        - caddy-duckdns:latest
+    image: serfriz/caddy-duckdns:latest
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    environment:
+      DUCKDNS_TOKEN: ${DUCKDNS_TOKEN}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - $PWD/conf:/etc/caddy
+      # - $PWD/site:/srv
+      - caddy_data:/data
+      - caddy_config:/config
+
+  # Extract data from container volume to local bind mount
+  data-extract:
+    image: alpine:latest
+    volumes:
+      - caddy_data:/source
+      - ./data:/dest
+    entrypoint: ["/bin/sh"]
+    command: ["-c", "cp -av /source/* /dest/ && echo 'Data files extracted to ./data'"]
+    profiles:
+      - tools
+
+volumes:
+  caddy_data:
+  caddy_config:

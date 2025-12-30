@@ -1,0 +1,16 @@
+(ducktls) {
+	tls {
+		dns duckdns {env.DUCKDNS_TOKEN}
+		resolvers 8.8.8.8 8.8.4.4
+	}
+}
+
+rp-localnerve.duckdns.org {
+	import ducktls
+	reverse_proxy http://host.docker.internal:9010
+}
+
+ln.rp-localnerve.duckdns.org {
+	import ducktls
+	reverse_proxy http://host.docker.internal:5000
+}
